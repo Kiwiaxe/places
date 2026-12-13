@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Сеул: гид по всем 71 местам</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        bgDark: '#0B0F19',
+                        cardDark: '#131A2A',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0B0F19;
+            color: #F8FAFC;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        /* Скрытие скроллбара для горизонтальных фильтров */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Шиммер-скелетон загрузки фото */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .skeleton-shimmer {
+            background: linear-gradient(90deg, #131A2A 25%, #1E293B 50%, #131A2A 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite linear;
+        }
+
+        /* Плавное появление слайда */
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .slide-enter {
+            animation: slideFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Стеклянный эффект карточки */
+        .glass-card {
+            background: rgba(19, 26, 42, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ (STICKY) -->
+    <header class="sticky top-0 z-40 bg-[#0B0F19]/90 backdrop-blur-md border-b border-slate-800/80">
+        <!-- Тонкий прогресс-бар -->
+        <div class="w-full h-1 bg-slate-800/90">
+            <div id="topProgressBar" class="h-full bg-gradient-to-r from-indigo-500 via-sky-400 to-emerald-400 transition-all duration-300" style="width: 1.4%;"></div>
+        </div>
+
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 space-y-2.5">
+            <!-- Строка 1: Заголовок, счётчик, Поделиться, Переключатель режима -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-lg sm:text-xl shrink-0">🇰🇷</span>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-base font-extrabold text-white truncate leading-tight">
+                            Сеул: гид по 71 месту
+                        </h1>
+                        <div class="flex items-center gap-2 text-[11px] text-slate-400">
+                            <span id="headerCounter" class="font-semibold text-indigo-300">1 / 71</span>
+                            <span>•</span>
+                            <span class="truncate">Декабрь / Зима</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- Кнопка поделиться выбором -->
+                    <button id="sharePicksBtn" onclick="shareFavorites()"
+                        class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-200 text-xs font-semibold transition active:scale-95"
+                        title="Скопировать выбранные места для отправки в Telegram">
+                        <span>📋</span>
+                        <span class="hidden sm:inline">Поделиться выбором</span>
+                        <span id="shareCountBadge" class="px-1.5 py-0.5 rounded-md bg-rose-500/30 text-rose-100 text-[10px] font-bold">0</span>
+                    </button>
+
+                    <!-- Переключатель Слайды / Список -->
+                    <div class="flex p-0.5 rounded-xl bg-slate-800/90 border border-slate-700/80">
+                        <button id="btnModeSlides" onclick="setMode('slides')"
+                            class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm">
+                            📽️ Слайды
+                        </button>
+                        <button id="btnModeList" onclick="setMode('list')"
+                            class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+                            🗂️ Список
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Строка 2: Быстрые фильтры + Категория -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                <!-- Фильтры вердиктов -->
+                <div id="verdictPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 flex-1">
+                    <!-- Генерируется через JS -->
+                </div>
+
+                <!-- Выбор категории -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <select id="categorySelect" onchange="setCategory(this.value)"
+                        class="w-full sm:w-52 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-xs font-medium text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                        <option value="all">Все категории (71)</option>
+                        <option value="modern">🎨 Арт и современность (20)</option>
+                        <option value="classic">🏯 Классика и виды (10)</option>
+                        <option value="winter">🎄 Зима и Новый год (5)</option>
+                        <option value="shopping">🛍️ Шопинг (10)</option>
+                        <option value="food">🍜 Еда и маст-иты (17)</option>
+                        <option value="hacks">💡 Лайфхаки (9)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6 flex flex-col">
+
+        <!-- РЕЖИМ 1: ПРЕЗЕНТАЦИЯ (СЛАЙДЫ — ПО УМОЛЧАНИЮ) -->
+        <section id="slidesView" class="flex-1 flex flex-col items-center justify-start">
+            <!-- Контейнер свайпаемого слайда -->
+            <div id="slideStage" class="w-full max-w-2xl touch-pan-y">
+                <!-- Активный слайд рендерится сюда -->
+            </div>
+
+            <!-- Навигация Вперёд / Назад -->
+            <div class="w-full max-w-2xl mt-4 flex items-center justify-between gap-3">
+                <button id="prevBtn" onclick="prevSlide()"
+                    class="flex-1 sm:flex-none sm:w-40 py-3 px-4 rounded-2xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 border border-slate-700/80 text-sm font-semibold text-white transition disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center gap-2">
+                    <span>←</span> <span>Назад</span>
+                </button>
+
+                <div class="hidden sm:flex flex-col items-center text-[11px] text-slate-500">
+                    <span>Листайте стрелками ← / →</span>
+                    <span>или свайпом на телефоне</span>
+                </div>
+
+                <button id="nextBtn" onclick="nextSlide()"
+                    class="flex-1 sm:flex-none sm:w-40 py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-sm font-semibold text-white shadow-lg shadow-indigo-950/60 transition disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center gap-2">
+                    <span>Вперёд</span> <span>→</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- РЕЖИМ 2: КОМПАКТНЫЙ СПИСОК / СЕТКА -->
+        <section id="listView" class="hidden space-y-4">
+            <!-- Поиск в режиме списка -->
+            <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                <input id="listSearchInput" type="text" oninput="setSearch(this.value)"
+                    placeholder="Быстрый поиск по названию, району или комментарию..."
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 transition">
+            </div>
+            <div id="listGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- Карточки списка -->
+            </div>
+        </section>
+
+        <!-- ПУСТОЕ СОСТОЯНИЕ -->
+        <section id="emptyState" class="hidden flex-1 flex flex-col items-center justify-center text-center py-16 px-4">
+            <div class="text-5xl mb-3">🧭</div>
+            <h2 class="text-lg font-bold text-white mb-1">По этому фильтру мест нет</h2>
+            <p class="text-sm text-slate-400 mb-5 max-w-sm">
+                Если вы открыли «Мой выбор», нажмите ❤️ на понравившихся слайдах, чтобы собрать свой маршрут.
+            </p>
+            <button onclick="resetFilters()"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold text-white transition active:scale-95">
+                Показать все 71 место
+            </button>
+        </section>
+    </main>
+
+    <!-- ТОСТ-УВЕДОМЛЕНИЕ (ВМЕСТО ALERT) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-2xl border border-emerald-400/30 opacity-0 pointer-events-none transition-all duration-300 translate-y-2 text-center max-w-[90vw]">
+        Скопировано!
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. БАЗА ДАННЫХ: ВСЕ 71 МЕСТО СЕУЛА
+        // ==========================================
+        const CATEGORIES = {
+            modern:   { label: 'Арт и современность', emoji: '🎨' },
+            classic:  { label: 'Классика и виды',     emoji: '🏯' },
+            winter:   { label: 'Зима и Новый год',    emoji: '🎄' },
+            shopping: { label: 'Шопинг',              emoji: '🛍️' },
+            food:     { label: 'Еда и маст-иты',      emoji: '🍜' },
+            hacks:    { label: 'Лайфхаки',            emoji: '💡' }
+        };
+
+        const VERDICTS = {
+            go: {
+                label: '🟢 ИДТИ',
+                badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+                accentBorder: 'border-emerald-500/40'
+            },
+            maybe: {
+                label: '🟡 ВЫБОРОЧНО',
+                badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                accentBorder: 'border-amber-500/40'
+            },
+            skip: {
+                label: '🔴 ФИГНЯ / ПРОПУСТИТЬ',
+                badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+                accentBorder: 'border-rose-500/40'
+            }
+        };
+
+        const PLACES = [
+            { id: 1, name: "Starfield Library", category: "modern", district: "Каннам (COEX)", price: "Бесплатно", verdict: "go", wiki: "Starfield_Library", commonsQuery: "Starfield Library COEX", naverQuery: "별마당도서관", comment: "Огромная фотогеничная библиотека прямо в ТЦ COEX. Вход свободный, на осмотр и фото хватит 30–40 минут. Удобно совместить с 3D-экраном на выходе." },
+            { id: 2, name: "COEX K-POP Square", category: "modern", district: "Каннам (COEX)", price: "Бесплатно", verdict: "go", wiki: "COEX_Convention_&_Exhibition_Center", commonsQuery: "COEX K-POP Square 3D screen", naverQuery: "코엑스 케이팝스퀘어", comment: "Гигантский изогнутый 3D-экран на фасаде COEX (знаменитая «волна»). Специально ехать ради него одного не стоит, но в связке со Starfield Library — отлично." },
+            { id: 3, name: "Dongdaemun Design Plaza (DDP)", category: "modern", district: "Тондэмун", price: "Снаружи 0 ₩, выставки 10–20 тыс. ₩", verdict: "go", wiki: "Dongdaemun_Design_Plaza", commonsQuery: "Dongdaemun Design Plaza", naverQuery: "동대문디자인플라자", comment: "Космическое здание Захи Хадид. Лучше всего приходить вечером, когда включают подсветку и зимнее световое шоу Seoul Light." },
+            { id: 4, name: "Seoul Sky (Lotte World Tower)", category: "modern", district: "Чамсиль", price: "~31 000 ₩", verdict: "go", wiki: "Lotte_World_Tower", commonsQuery: "Lotte World Tower Seoul Sky", naverQuery: "서울스카이", comment: "Смотровая на 117–123 этажах самого высокого небоскрёба Кореи со стеклянным полом. Подниматься только в ясную погоду — в смог деньги на ветер." },
+            { id: 5, name: "The Hyundai Seoul", category: "modern", district: "Ёыйдо", price: "Бесплатно", verdict: "go", wiki: "The_Hyundai_Seoul", commonsQuery: "The Hyundai Seoul interior", naverQuery: "더현대 서울", comment: "Самый красивый ТЦ Сеула с огромным зимним садом внутри и шикарной новогодней деревней. Идеальное тёплое место зимой (на рождественскую зону бывает очередь)." },
+            { id: 6, name: "HAUS NOWHERE / HAUS DOSAN", category: "modern", district: "Сонсу / Апкуджон", price: "Бесплатно", verdict: "go", wiki: "Gentle_Monster", commonsQuery: "Gentle Monster Seoul store", naverQuery: "하우스 도산", comment: "Футуристичный арт-дом от Gentle Monster, Tamburins и Nudake. Гигантские скульптуры и роботы — выглядит как музей современного искусства, вход свободный." },
+            { id: 7, name: "Gentle Monster Seongsu", category: "modern", district: "Сонсу", price: "Бесплатно", verdict: "go", wiki: "Seongsu-dong", commonsQuery: "Seongsu-dong Seoul", naverQuery: "젠틀몬스터 성수", comment: "Флагманский магазин очков, оформленный как безумная арт-инсталляция. Обязательно зайти во время прогулки по Сонсу, даже если не планируете покупать очки." },
+            { id: 8, name: "SPACE SEONGSU", category: "modern", district: "Сонсу", price: "15 000–25 000 ₩", verdict: "maybe", wiki: "Seongsu-dong", commonsQuery: "Seoul light installation art", naverQuery: "스페이스 성수", comment: "Пространство для поп-апов и световых выставок. Идти только если проверили афишу и там сейчас действительно крутая экспозиция — иначе легко пропустить." },
+            { id: 9, name: "Ground Seoul", category: "modern", district: "Чонно / Инсадон", price: "15 000–20 000 ₩", verdict: "maybe", wiki: "Insadong", commonsQuery: "Seoul contemporary art exhibition", naverQuery: "그라운드서울", comment: "Современные художественные и медиавыставки. Хорошо в морозный день, но сначала посмотрите, какая выставка идёт в ваши даты." },
+            { id: 10, name: "D Museum", category: "modern", district: "Сонсу (Seoul Forest)", price: "~18 000 ₩", verdict: "maybe", wiki: "Seoul_Forest", commonsQuery: "D Museum Seoul", naverQuery: "디뮤지엄", comment: "Стильный музей современного искусства и фотографии рядом с Seoul Forest. Стоит идти, если любите эстетичные выставки и фотозоны." },
+            { id: 11, name: "Seongsu-dong (Сонсу-дон)", category: "modern", district: "Сонсу", price: "Бесплатно", verdict: "go", wiki: "Seongsu-dong", commonsQuery: "Seongsu-dong street Seoul", naverQuery: "성수동 카페거리", comment: "«Корейский Бруклин» и самый модный район Сеула. Бывшие фабрики с топовыми кофейнями, бутиками и бесплатными поп-апами. Маст-визит днём." },
+            { id: 12, name: "Hongdae (Хондэ)", category: "modern", district: "Хондэ", price: "Бесплатно", verdict: "go", wiki: "Hongdae,_Seoul", commonsQuery: "Hongdae Seoul street", naverQuery: "홍대거리", comment: "Главный молодёжный район: неон, уличные K-Pop танцоры, фотобудки, недорогой шопинг и кафе. Лучше всего приходить вечером." },
+            { id: 13, name: "Common Ground", category: "modern", district: "Конкук (Konkuk Univ.)", price: "Бесплатно", verdict: "skip", wiki: "Common_Ground_(shopping_mall)", commonsQuery: "Common Ground Seoul", naverQuery: "커먼그라운드", comment: "ФИГНЯ. ТЦ из синих морских контейнеров морально устарел, половина точек закрыта. Ехать сюда отдельно ради одного фото нет никакого смысла." },
+            { id: 14, name: "Apgujeong Rodeo", category: "modern", district: "Каннам (Апкуджон)", price: "Бесплатно", verdict: "maybe", wiki: "Apgujeong_Rodeo_Street", commonsQuery: "Apgujeong Rodeo Street", naverQuery: "압구정 로데오거리", comment: "Люксовый модный район с дорогими кофейнями и флагманами брендов. Красиво, но по вайбу и ценам Сонсу интереснее — сюда стоит ехать, только если останется лишнее время." },
+            { id: 15, name: "Starfield Suwon", category: "modern", district: "Сувон (пригород)", price: "Бесплатно", verdict: "go", wiki: "Starfield_Suwon", commonsQuery: "Starfield Suwon Library", naverQuery: "스타필드 수원", comment: "Новая гигантская библиотека, визуально даже эффектнее, чем в COEX. Из центра Сеула ехать ~1 час, но если вы едете со стороны Ансана/Сувона — заехать обязательно." },
+            { id: 16, name: "T.um SK Telecom", category: "modern", district: "Центр (Ыльджиро)", price: "Бесплатно (по записи)", verdict: "skip", wiki: "SK_Telecom", commonsQuery: "SK Telecom Seoul", naverQuery: "티움 SK텔레콤", comment: "ФИГНЯ для спонтанной поездки. Музей технологий будущего, куда нужна бронь сильно заранее (места разбирают за недели). С улицы не попасть." },
+            { id: 17, name: "Seoul Robot & AI Museum", category: "modern", district: "Тобонгу (север Сеула)", price: "Бесплатно / по брони", verdict: "maybe", wiki: "Seoul", commonsQuery: "Seoul Robot AI Museum", naverQuery: "서울로봇인공지능과학관", comment: "Необычное здание-шар и экспозиция про роботов. Интересно, особенно с подростками/детьми, но находится очень далеко на севере города — ехать долго." },
+            { id: 18, name: "Théâtre des Lumières", category: "modern", district: "Кванджингу (Walkerhill)", price: "~29 000 ₩", verdict: "maybe", wiki: "Walkerhill", commonsQuery: "projection mapping art exhibition", naverQuery: "빛의 시어터", comment: "Красивое иммерсивное шоу проекций картин на огромные стены. Дороговато и неудобно добираться (в отеле Walkerhill), идти только если реально фанатеете от цифрового арта." },
+            { id: 19, name: "Cafe Botbotbot", category: "modern", district: "Сонсу", price: "6 000–9 000 ₩", verdict: "skip", wiki: "Seongsu-dong", commonsQuery: "robot coffee barista", naverQuery: "카페봇 성수", comment: "ФИГНЯ. Роботизированная кофейня — чисто аттракцион на 5 минут, сам кофе средний. В Сонсу полно реально крутых кафешек, не тратьте время." },
+            { id: 20, name: "Seoul Gallery", category: "modern", district: "Центр (City Hall)", price: "Бесплатно", verdict: "skip", wiki: "Seoul_City_Hall", commonsQuery: "Seoul City Hall interior", naverQuery: "서울갤러리", comment: "ФИГНЯ. Городские выставочные залы с макетами и локальными экспозициями. Специально идти не стоит, разве что погреться, проходя мимо мэрии." },
+
+            { id: 21, name: "Bukchon Hanok Village", category: "classic", district: "Чонно", price: "Бесплатно", verdict: "go", wiki: "Bukchon_Hanok_Village", commonsQuery: "Bukchon Hanok Village", naverQuery: "북촌한옥마을", comment: "Красивый квартал традиционных корейских домиков ханок. Удобно совместить с дворцом Кёнбоккун. Важно: это жилой район, шуметь нельзя, вечером вход для туристов ограничивают." },
+            { id: 22, name: "Gyeongbokgung Palace", category: "classic", district: "Кванхвамун", price: "3 000 ₩ (в ханбоке 0 ₩)", verdict: "go", wiki: "Gyeongbokgung", commonsQuery: "Gyeongbokgung Palace", naverQuery: "경복궁", comment: "Главный королевский дворец Сеула — база для первого раза. Посмотрите смену караула у главных ворот. Внимание: выходной день — вторник!" },
+            { id: 23, name: "N Seoul Tower (Башня Намсан)", category: "classic", district: "Намсан", price: "Подножие 0 ₩, верх ~21 000 ₩", verdict: "go", wiki: "N_Seoul_Tower", commonsQuery: "N Seoul Tower", naverQuery: "남산서울타워", comment: "Главная панорама Сеула. Лайфхак: на самый верх можно не платить — со смотровой площадки у подножия башни вид уже шикарный. Лучше идти к закату." },
+            { id: 24, name: "Namsan Park", category: "classic", district: "Намсан", price: "Бесплатно", verdict: "maybe", wiki: "Namsan_(Seoul)", commonsQuery: "Namsan Park Seoul", naverQuery: "남산공원", comment: "Парк на горе вокруг башни. Летом и осенью супер, но в декабре деревья голые и холодный ветер — проще сразу подняться на автобусе или канатке (~15 000 ₩) к башне." },
+            { id: 25, name: "Cheonggyecheon Stream", category: "classic", district: "Центр", price: "Бесплатно", verdict: "go", wiki: "Cheonggyecheon", commonsQuery: "Cheonggyecheon Stream Seoul", naverQuery: "청계천", comment: "Городской ручей прямо в центре с красивыми мостиками и вечерней подсветкой (зимой часто проходит фестиваль фонарей Seoul Lantern Festival). Отличная прогулка вечером." },
+            { id: 26, name: "Gwanghwamun Square", category: "classic", district: "Кванхвамун", price: "Бесплатно", verdict: "go", wiki: "Gwanghwamun_Square", commonsQuery: "Gwanghwamun Square Seoul", naverQuery: "광화문광장", comment: "Главная площадь с памятниками королю Седжону и адмиралу Ли Сунсину прямо перед дворцом. Зимой здесь ставят ярмарку и иллюминацию." },
+            { id: 27, name: "Bosingak Pavilion", category: "classic", district: "Чонно", price: "Бесплатно", verdict: "skip", wiki: "Bosingak", commonsQuery: "Bosingak Seoul", naverQuery: "보신각", comment: "ФИГНЯ в обычный день — просто колокольня на перекрёстке. Имеет смысл только ровно в новогоднюю ночь 31 декабря на бой колокола (но там дичайшая давка)." },
+            { id: 28, name: "Seoul Plaza", category: "classic", district: "Центр (City Hall)", price: "Бесплатно", verdict: "maybe", wiki: "Seoul_Plaza", commonsQuery: "Seoul Plaza City Hall", naverQuery: "서울광장", comment: "Площадь перед мэрией. Сама по себе обычная, но зимой здесь ставят большую ёлку и открывают дешёвый городской каток." },
+            { id: 29, name: "Insadong (Инсадон)", category: "classic", district: "Чонно / Инсадон", price: "Бесплатно (покупки)", verdict: "go", wiki: "Insadong", commonsQuery: "Insadong Seoul street", naverQuery: "인사동 쌈지길", comment: "Уютная традиционная улица с сувенирами, чайными домиками и галереей Ssamziegil. Лучшее место, чтобы купить нормальные корейские сувениры, а не ширпотреб." },
+            { id: 30, name: "Dosan Park", category: "classic", district: "Каннам (Апкуджон)", price: "Бесплатно", verdict: "skip", wiki: "Dosan_Park", commonsQuery: "Dosan Park Seoul", naverQuery: "도산공원", comment: "ФИГНЯ зимой. Небольшой сквер — ехать ради самого парка нечего, сюда приходят только ради дорогих бутиков и кафешек вокруг (как Haus Dosan)." },
+
+            { id: 31, name: "Gwanghwamun Christmas Market", category: "winter", district: "Кванхвамун", price: "Вход 0 ₩", verdict: "go", wiki: "Gwanghwamun_Square", commonsQuery: "Gwanghwamun Christmas Market Seoul", naverQuery: "광화문 마켓", comment: "Главная зимняя рождественская ярмарка Сеула: домики с подарками, еда, огромная ёлка и фонари. Обязательно заглянуть вечером в декабре!" },
+            { id: 32, name: "Shinsegae Department Store", category: "winter", district: "Мёндон", price: "Бесплатно", verdict: "go", wiki: "Shinsegae", commonsQuery: "Shinsegae Department Store Myeongdong Christmas", naverQuery: "신세계백화점 본점", comment: "Легендарное рождественское медиашоу на гигантском фасаде универмага. Смотреть лучше с противоположной стороны улицы (у Главпочтамта). Маст-визит вечером!" },
+            { id: 33, name: "Lotte World Mall (Новогодние декорации)", category: "winter", district: "Чамсиль", price: "Бесплатно", verdict: "go", wiki: "Lotte_World_Mall", commonsQuery: "Lotte World Mall Seoul", naverQuery: "롯데월드몰", comment: "Огромная рождественская ярмарка, карусель и ёлка на площади перед башней + нарядный тёплый ТЦ внутри. Очень атмосферно в декабре." },
+            { id: 34, name: "Seoul Plaza Ice Skating", category: "winter", district: "Центр (City Hall)", price: "1 000 ₩ (с коньками!)", verdict: "go", wiki: "Seoul_Plaza", commonsQuery: "Seoul Plaza ice skating rink", naverQuery: "서울광장 스케이트장", comment: "Главный открытый каток Сеула всего за 1 000 вон в час вместе с прокатом коньков и шлема. Билеты лучше брать заранее или приходить чуть раньше сеанса." },
+            { id: 35, name: "Seoul Light DDP", category: "winter", district: "Тондэмун", price: "Бесплатно", verdict: "go", wiki: "Dongdaemun_Design_Plaza", commonsQuery: "Seoul Light DDP", naverQuery: "서울라이트 DDP", comment: "Масштабный зимний мэппинг-фестиваль прямо на изогнутом фасаде DDP. Идёт вечером сеансами в конце декабря — выглядит невероятно круто." },
+
+            { id: 36, name: "Dongdaemun Shopping District", category: "shopping", district: "Тондэмун", price: "По бюджету", verdict: "maybe", wiki: "Dongdaemun_Market", commonsQuery: "Dongdaemun Market Seoul", naverQuery: "동대문 쇼핑타운", comment: "Огромные торговые комплексы (Migliore, Doota и оптовые рынки). Много ночных рынков, но сейчас там полно обычного масс-маркета. Интересно, только если нужен ночной шопинг." },
+            { id: 37, name: "Myeongdong (Мёндон)", category: "shopping", district: "Мёндон", price: "По бюджету", verdict: "go", wiki: "Myeong-dong", commonsQuery: "Myeongdong street Seoul", naverQuery: "명동거리", comment: "Самый шумный туристический центр: гигантские магазины косметики, обменники с лучшим курсом и уличная еда. Людно, еда дороже среднего, но за атмосферой и косметикой сходить стоит." },
+            { id: 38, name: "Hongdae Shopping Street", category: "shopping", district: "Хондэ", price: "От 10 000 ₩", verdict: "go", wiki: "Hongdae,_Seoul", commonsQuery: "Hongdae shopping street Seoul", naverQuery: "홍대 쇼핑거리", comment: "Улица с недорогой молодёжной одеждой, аксессуарами, стильными локальными брендами и фотобудками. Выбор интереснее и свежее, чем на Тондэмуне." },
+            { id: 39, name: "Goto Mall", category: "shopping", district: "Каннам (Express Bus Terminal)", price: "Одежда от 10 000 ₩", verdict: "go", wiki: "Express_Bus_Terminal_station", commonsQuery: "Goto Mall Seoul", naverQuery: "고투몰", comment: "Гигантский подземный торговый коридор. Рай для бюджетного шопинга (особенно женской одежды, сумок и мелочей), плюс внутри тепло зимой." },
+            { id: 40, name: "Namdaemun Market", category: "shopping", district: "Намдэмун", price: "По бюджету", verdict: "maybe", wiki: "Namdaemun_Market", commonsQuery: "Namdaemun Market Seoul", naverQuery: "남대문시장", comment: "Старейший традиционный рынок: сувениры, носки, посуда, очки, чемоданы. Местами выглядит как обычный вещевой рынок из 90-х — идти только если ищете дешёвые сувениры или очки." },
+            { id: 41, name: "Dongmyo Flea Market", category: "shopping", district: "Тонмё", price: "От 2 000–5 000 ₩", verdict: "maybe", wiki: "Dongmyo_station", commonsQuery: "Dongmyo Flea Market Seoul", naverQuery: "동묘 구제시장", comment: "Знаменитая барахолка с горами винтажной одежды. Понравится фанатам секонд-хендов и копания в вещах; если винтаж не интересен — смело пропускайте." },
+            { id: 42, name: "Olive Young", category: "shopping", district: "Везде (топ: Мёндон, Сонсу)", price: "По бюджету", verdict: "go", wiki: "Olive_Young", commonsQuery: "Olive Young store Korea", naverQuery: "올리브영 명동타운", comment: "Главный магазин корейской косметики (как Sephora, только корейская). Зайдите во флагман в Мёндоне или новый огромный Olive Young N в Сонсу — там есть вообще всё." },
+            { id: 43, name: "Innisfree", category: "shopping", district: "Везде / Мёндон", price: "По бюджету", verdict: "skip", wiki: "Innisfree_(brand)", commonsQuery: "Innisfree store Seoul", naverQuery: "이니스프리", comment: "ФИГНЯ как отдельная точка маршрута. Уходовая косметика с Чеджу хорошая, но нет смысла специально искать монобренд — всё это есть в любом Olive Young." },
+            { id: 44, name: "Nature Republic", category: "shopping", district: "Везде / Мёндон", price: "По бюджету", verdict: "skip", wiki: "Nature_Republic", commonsQuery: "Nature Republic Myeongdong", naverQuery: "네이처리퍼블릭", comment: "ФИГНЯ. Устаревший туристический бренд (знаменитый зелёный гель алоэ). Сейчас в Корее полно косметики намного лучше — берите всё в Olive Young." },
+            { id: 45, name: "Etude", category: "shopping", district: "Везде / Мёндон", price: "По бюджету", verdict: "skip", wiki: "Etude_House", commonsQuery: "Etude House Korea", naverQuery: "에뛰드", comment: "ФИГНЯ как отдельное место. Милая бюджетная декоративка, но специально бегать в их магазин не нужно — проще зайти в Olive Young и сравнить все бренды сразу." },
+
+            { id: 46, name: "Gwangjang Market", category: "food", district: "Чонно", price: "5 000–15 000 ₩", verdict: "maybe", wiki: "Gwangjang_Market", commonsQuery: "Gwangjang Market Seoul food", naverQuery: "광장시장", comment: "Легендарный рынок еды (блинчики пиндэтток, лапша от «бабушки из Netflix», юкхве). Атмосферно, но дикие толпы туристов и завышенные цены. Как альтернатива — Mangwon Market." },
+            { id: 47, name: "Mangwon Market", category: "food", district: "Манвон (у Хондэ)", price: "3 000–12 000 ₩", verdict: "go", wiki: "Mangwon_Market", commonsQuery: "Mangwon Market Seoul", naverQuery: "망원시장", comment: "Локальный рынок еды без бешеных толп туристов: вкуснейший жареный чикен, хотток, крокеты, фрукты. Дешевле, спокойнее и вкуснее, чем Gwangjang." },
+            { id: 48, name: "Namdaemun Market (Еда)", category: "food", district: "Намдэмун", price: "6 000–10 000 ₩", verdict: "maybe", wiki: "Namdaemun_Market", commonsQuery: "Namdaemun Market kalguksu", naverQuery: "남대문시장 칼국수골목", comment: "Аллея с домашней лапшой калькуксу и пирожками хотток с овощами. Вкусно и дёшево, но специально ехать только ради еды не обязательно — зайти, если рядом." },
+            { id: 49, name: "Корейские convenience stores (CU, GS25)", category: "food", district: "На каждом углу", price: "2 000–6 000 ₩", verdict: "go", wiki: "Convenience_store", commonsQuery: "Korean convenience store CU GS25", naverQuery: "CU 편의점", comment: "Маст-экспириенс: треугольные кимбапы, рамен, банановое молоко, готовые сэндвичи и кофе со льдом в пакетиках. Спасают для быстрого и дешёвого перекуса в любое время." },
+            { id: 50, name: "Кафе района Hongdae", category: "food", district: "Хондэ", price: "5 000–10 000 ₩", verdict: "go", wiki: "Hongdae,_Seoul", commonsQuery: "Seoul aesthetic cafe dessert", naverQuery: "홍대 카페", comment: "Огромный выбор тематических и уютных кофеен с десертами (особенно в соседней части Ённам-дон — Yeonnam-dong). Отлично для паузы между прогулками." },
+            { id: 51, name: "Кафе района Seongsu", category: "food", district: "Сонсу", price: "6 000–12 000 ₩", verdict: "go", wiki: "Seongsu-dong", commonsQuery: "Seongsu cafe bakery Seoul", naverQuery: "성수동 카페", comment: "Столица корейских кофеен и пекарен: круассаны-кубы, солёный хлеб (согымпан), интерьеры в стиле лофт. Обязательно посидеть в одной из них." },
+            { id: 52, name: "Myungrang Hotdog (명랑핫도그)", category: "food", district: "Везде (Мёндон, Хондэ)", price: "2 500–4 000 ₩", verdict: "go", wiki: "Corn_dog", commonsQuery: "Korean corn dog street food", naverQuery: "명랑핫도그", comment: "Хрустящие корейские корн-доги с тянущейся моцареллой и картофельной корочкой. Абсолютный хит быстрого уличного перекуса — брать обязательно!" },
+            { id: 53, name: "Dongdaemun Yeopgi Tteokbokki", category: "food", district: "Тондэмун и по городу", price: "~14 000 ₩ (на 2–3 чел.)", verdict: "maybe", wiki: "Tteokbokki", commonsQuery: "Tteokbokki Korea", naverQuery: "동대문엽기떡볶이", comment: "Культовая сеть супер-острых ттокпокки. ОСТОРОЖНО: даже их «слабый» уровень остроты для непривычных жжёт как огонь. Порция огромная, брать только на компанию." },
+            { id: 54, name: "BHC Chicken", category: "food", district: "Везде (Мёндон, Хондэ, Каннам)", price: "20 000–25 000 ₩ (на 2–3 чел.)", verdict: "go", wiki: "Korean_fried_chicken", commonsQuery: "Korean fried chicken", naverQuery: "BHC치킨", comment: "Легендарная корейская жареная курица. Обязательно попробуйте вкус «Bburinkle» (в хрустящей сырной пудре с соусом) — это неостро и дико вкусно." },
+            { id: 55, name: "Jang-in Dakgalbi (장인닭갈비)", category: "food", district: "Мёндон, Хондэ, Каннам", price: "~12 000–15 000 ₩/чел", verdict: "go", wiki: "Dak-galbi", commonsQuery: "Dakgalbi cheese Korea", naverQuery: "장인닭갈비", comment: "Курица на огромной сковороде с капустой, ттокпокки и тягучим сыром. Можно выбрать неострый вариант — сытный и понятный ужин для всей компании." },
+            { id: 56, name: "BBQ Olive Chicken", category: "food", district: "Везде по городу", price: "20 000–24 000 ₩ (на 2–3 чел.)", verdict: "go", wiki: "Korean_fried_chicken", commonsQuery: "Korean fried chicken crispy", naverQuery: "BBQ치킨", comment: "Эталон классической хрустящей курицы «Golden Olive» без лишних специй и остроты. Очень сочное мясо, идеально для детей и тех, кто не ест острое." },
+            { id: 57, name: "Vetiver Cafe", category: "food", district: "Сонсу", price: "6 000–9 000 ₩", verdict: "maybe", wiki: "Seongsu-dong", commonsQuery: "black sesame latte waffle cafe", naverQuery: "베티버 성수", comment: "Красивое кафе в Сонсу с фирменным латте с чёрным кунжутом и кунжутными вафлями. Хорошо зайти по пути, если окажетесь рядом, но ехать через весь город не нужно." },
+            { id: 58, name: "Compose Coffee", category: "food", district: "На каждом шагу", price: "1 500–4 500 ₩", verdict: "go", wiki: "Iced_coffee", commonsQuery: "Korean coffee shop Compose Coffee", naverQuery: "컴포즈커피", comment: "Народная жёлтая сеть бюджетного кофе. Огромные стаканы, копеечные цены, есть популярный смузи с красной фасолью (патпинсу-шейк) и рисовыми клёцками." },
+            { id: 59, name: "Paik's Coffee (빽다방)", category: "food", district: "На каждом шагу", price: "2 000–4 500 ₩", verdict: "go", wiki: "Paik_Jong-won", commonsQuery: "iced mango tea drink", naverQuery: "빽다방", comment: "Ещё одна топовая дешёвая сеть (от шефа Пэк Чонвона). Огромные порции, вкусный манговый холодный чай и бюджетный кофе на вынос." },
+            { id: 60, name: "Греческий йогурт с голубикой", category: "food", district: "Хондэ, Синса, Сонсу", price: "6 000–10 000 ₩", verdict: "maybe", wiki: "Strained_yogurt", commonsQuery: "Greek yogurt bowl blueberry honey", naverQuery: "그릭데이", comment: "В Корее культ супер-густого греческого йогурта с мёдом, гранолой и ягодами (например, сети Greek Day или Lazy Yogurt). Вкусно на завтрак/полдник, если попадётся по пути." },
+            { id: 61, name: "Ттокпокки у метро Сонсу", category: "food", district: "Сонсу", price: "4 000–6 000 ₩", verdict: "maybe", wiki: "Tteokbokki", commonsQuery: "tteokbokki street food Seoul", naverQuery: "성수역 떡볶이", comment: "Уличные лотки с горячими рисовыми палочками и рыбными пирожками омук. Зимой круто согреться стаканчиком горячего бульона от омук, но сами ттокпокки бывают острыми." },
+            { id: 62, name: "Baskin Robbins (Корея)", category: "food", district: "В каждом районе", price: "3 900–9 000 ₩", verdict: "maybe", wiki: "Baskin-Robbins", commonsQuery: "Baskin Robbins ice cream", naverQuery: "배스킨라빈스", comment: "В Корее у них десятки уникальных локальных вкусов (матча, чёрный кунжут, «Mom is an Alien»). Приятный десерт, особенно для детей, но специально искать не надо — они везде." },
+
+            { id: 63, name: "Лайфхак: бесплатная смотровая у N Seoul Tower", category: "hacks", district: "Намсан", price: "Бесплатно", verdict: "go", wiki: "N_Seoul_Tower", commonsQuery: "N Seoul Tower view", naverQuery: "남산서울타워 전망대", comment: "Рабочий совет! Не обязательно платить 21 000 ₩ за лифт на верхушку башни — у самого подножия башни (на площади с замками любви) есть бесплатные площадки с отличной панорамой Сеула." },
+            { id: 64, name: "Лайфхак: парки Сеула и бесплатные оранжереи", category: "hacks", district: "Разные районы", price: "Бесплатно (оранжереи ~5 000 ₩)", verdict: "maybe", wiki: "Seoul_Botanic_Park", commonsQuery: "Seoul Botanic Park greenhouse", naverQuery: "서울식물원", comment: "В Сеуле классные парки (Seoul Forest, Children's Grand Park с бесплатным зоопарком), но зимой на улице холодно. Если хочется зелени в декабре — езжайте в крытую оранжерею Seoul Botanic Park." },
+            { id: 65, name: "Лайфхак: бесплатная аренда ханбока для дворцов", category: "hacks", district: "Чонно / Кванхвамун", price: "0 ₩ (вместо 3 000 ₩)", verdict: "skip", wiki: "Hanbok", commonsQuery: "Hanbok Gyeongbokgung", naverQuery: "경복궁 한복대여", comment: "ФИГНЯ. В бесплатных точках (инфоцентры) скромный выбор и очереди, а обычный билет во дворец стоит всего 3 000 ₩ (~2$). Хотите красивые фото в ханбоке — лучше взять нормальный прокат за 15–25 тыс. ₩." },
+            { id: 66, name: "Лайфхак: бесплатные K-Pop выступления", category: "hacks", district: "Хондэ", price: "Бесплатно", verdict: "go", wiki: "Hongdae,_Seoul", commonsQuery: "Hongdae street performance busking", naverQuery: "홍대 버스킹존", comment: "На фестиваль с топ-айдолами просто так не попасть, а вот уличные танцоры и кавер-группы на главной улице Хондэ выступают каждый вечер бесплатно — атмосфера супер." },
+            { id: 67, name: "Лайфхак: велосипеды на набережной Ханган", category: "hacks", district: "Река Ханган", price: "~1 000 ₩/час", verdict: "skip", wiki: "Hangang_Park", commonsQuery: "Hangang Park Seoul", naverQuery: "여의도 한강공원", comment: "ФИГНЯ ЗИМОЙ. Велопрокат (Ttareungi) не совсем бесплатный (хоть и копеечный), но главное — в декабре у реки пронизывающий ледяной ветер. Оставьте это на весну/осень." },
+            { id: 68, name: "Лайфхак: поющий фонтан Banpo и шоу дронов", category: "hacks", district: "Река Ханган (Банпо)", price: "Бесплатно", verdict: "skip", wiki: "Banpo_Bridge", commonsQuery: "Banpo Bridge Rainbow Fountain", naverQuery: "반포대교 달빛무지개분수", comment: "ФИГНЯ ЗИМОЙ! Знаменитый поющий фонтан Banpo Rainbow Bridge работает только с апреля по октябрь — в декабре он выключен. Шоу дронов тоже сезонное. Не тратьте время на дорогу." },
+            { id: 69, name: "Лайфхак: бесплатная косметика в поп-апах", category: "hacks", district: "Сонсу и Хондэ", price: "Бесплатно", verdict: "go", wiki: "Seongsu-dong", commonsQuery: "Seongsu pop-up store Seoul", naverQuery: "성수 팝업스토어", comment: "Реально работает! В Сонсу постоянно открыты поп-апы косметических брендов: за подписку в соцсетях или мини-игру дают пробники, миниатюры, а иногда и полноразмерки. Просто гуляйте по Сонсу и заходите." },
+            { id: 70, name: "Лайфхак: бесплатные клубы и велком-дринки", category: "hacks", district: "Хондэ и Итэвон", price: "Бесплатно", verdict: "maybe", wiki: "Itaewon", commonsQuery: "Hongdae nightlife Seoul", naverQuery: "홍대 클럽거리", comment: "В бары и часть клубов Хондэ/Итэвона действительно часто пускают бесплатно (особенно в будни или до полуночи). Актуально, только если идёте тусоваться взрослой компанией с паспортами." },
+            { id: 71, name: "Лайфхак: Национальный музей Кореи", category: "hacks", district: "Ёнсан (рядом с центром)", price: "Бесплатно", verdict: "go", wiki: "National_Museum_of_Korea", commonsQuery: "National Museum of Korea Seoul", naverQuery: "국립중앙박물관", comment: "Огромный, ультрасовременный и абсолютно бесплатный музей (постоянная экспозиция). Идеальное место, чтобы спрятаться от декабрьского мороза на 2–3 часа, плюс оттуда красивый вид на башню Намсан." }
+        ];
+
+        // ==========================================
+        // 2. СОСТОЯНИЕ И КЭШ ФОТО
+        // ==========================================
+        const state = {
+            mode: 'slides',       // 'slides' (default) | 'list'
+            verdict: 'all',       // 'all' | 'go' | 'maybe' | 'skip' | 'fav'
+            category: 'all',      // 'all' | 'modern' | ...
+            search: '',
+            slideIndex: 0,
+            favorites: loadFavorites()
+        };
+
+        // In-memory кэш URL фотографий: id -> string (url) | null (не найдено)
+        const photoCache = new Map();
+        // Промисы текущих запросов, чтобы не дублировать fetch
+        const photoPromises = new Map();
+
+        function loadFavorites() {
+            try {
+                const raw = localStorage.getItem('seoul_71_favs');
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function saveFavorites() {
+            try {
+                localStorage.setItem('seoul_71_favs', JSON.stringify([...state.favorites]));
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 3. УМНЫЙ ЗАГРУЗЧИК ФОТО (WIKI + COMMONS)
+        // ==========================================
+        function isValidPhotoUrl(url) {
+            if (!url || typeof url !== 'string') return false;
+            const lower = url.toLowerCase();
+            if (lower.endsWith('.svg') || lower.includes('.svg/') || lower.includes('icon') || lower.includes('logo')) {
+                return false;
+            }
+            return lower.includes('.jpg') || lower.includes('.jpeg') || lower.includes('.png') || lower.includes('.webp');
+        }
+
+        async function fetchPlacePhoto(item) {
+            if (photoCache.has(item.id)) return photoCache.get(item.id);
+            if (photoPromises.has(item.id)) return photoPromises.get(item.id);
+
+            const promise = (async () => {
+                let foundUrl = null;
+
+                // Шаг A: Wikipedia REST API Summary
+                if (item.wiki) {
+                    try {
+                        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(item.wiki)}`);
+                        if (res.ok) {
+                            const data = await res.json();
+                            const candidate = (data.originalimage && data.originalimage.source) || (data.thumbnail && data.thumbnail.source);
+                            if (isValidPhotoUrl(candidate)) {
+                                foundUrl = candidate;
+                            }
+                        }
+                    } catch (e) {
+                        // Переходим к fallback
+                    }
+                }
+
+                // Шаг B: Fallback к Wikimedia Commons Search API
+                if (!foundUrl) {
+                    try {
+                        const q = item.commonsQuery || item.name;
+                        const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=900&format=json&origin=*`;
+                        const res = await fetch(url);
+                        if (res.ok) {
+                            const data = await res.json();
+                            const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
+                            for (const page of pages) {
+                                const info = page.imageinfo && page.imageinfo[0];
+                                const candidate = info && (info.thumburl || info.url);
+                                if (isValidPhotoUrl(candidate)) {
+                                    foundUrl = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        foundUrl = null;
+                    }
+                }
+
+                photoCache.set(item.id, foundUrl);
+                photoPromises.delete(item.id);
+                return foundUrl;
+            })();
+
+            photoPromises.set(item.id, promise);
+            return promise;
+        }
+
+        // Предзагрузка фото для следующих 2 слайдов
+        function preloadNextPhotos(filteredList, currentIdx) {
+            for (let offset = 1; offset <= 2; offset++) {
+                const nextItem = filteredList[currentIdx + offset];
+                if (nextItem) {
+                    fetchPlacePhoto(nextItem).then(url => {
+                        if (url) {
+                            const img = new Image();
+                            img.src = url;
+                        }
+                    });
+                }
+            }
+        }
+
+        // ==========================================
+        // 4. ФИЛЬТРАЦИЯ И ПОДСЧЁТ
+        // ==========================================
+        function getFilteredPlaces() {
+            const q = state.search.trim().toLowerCase();
+            return PLACES.filter(p => {
+                if (state.category !== 'all' && p.category !== state.category) return false;
+                if (state.verdict === 'fav' && !state.favorites.has(p.id)) return false;
+                if (state.verdict !== 'all' && state.verdict !== 'fav' && p.verdict !== state.verdict) return false;
+                if (q) {
+                    const text = `${p.name} ${p.district} ${p.comment} ${p.price}`.toLowerCase();
+                    if (!text.includes(q)) return false;
+                }
+                return true;
+            });
+        }
+
+        function getCounts() {
+            const base = PLACES.filter(p => state.category === 'all' || p.category === state.category);
+            return {
+                all: base.length,
+                go: base.filter(p => p.verdict === 'go').length,
+                maybe: base.filter(p => p.verdict === 'maybe').length,
+                skip: base.filter(p => p.verdict === 'skip').length,
+                fav: base.filter(p => state.favorites.has(p.id)).length
+            };
+        }
+
+        // ==========================================
+        // 5. РЕНДЕР ИНТЕРФЕЙСА
+        // ==========================================
+        function renderVerdictPills() {
+            const c = getCounts();
+            const pills = [
+                { key: 'all',   text: `Все (${c.all})`,         active: 'bg-indigo-600 text-white border-indigo-500' },
+                { key: 'go',    text: `🟢 Идти (${c.go})`,      active: 'bg-emerald-600/30 text-emerald-200 border-emerald-500' },
+                { key: 'maybe', text: `🟡 Выборочно (${c.maybe})`, active: 'bg-amber-600/30 text-amber-200 border-amber-500' },
+                { key: 'skip',  text: `🔴 Фигня (${c.skip})`,   active: 'bg-rose-600/30 text-rose-200 border-rose-500' },
+                { key: 'fav',   text: `❤️ Мой выбор (${c.fav})`, active: 'bg-pink-600/30 text-pink-200 border-pink-500' }
+            ];
+
+            document.getElementById('verdictPills').innerHTML = pills.map(p => {
+                const isActive = state.verdict === p.key;
+                return `
+                    <button onclick="setVerdict('${p.key}')"
+                        class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition active:scale-95 ${isActive ? p.active : 'bg-slate-800/80 text-slate-300 border-slate-700/80 hover:border-slate-500'}">
+                        ${p.text}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderSlide(item, index, total) {
+            const v = VERDICTS[item.verdict];
+            const cat = CATEGORIES[item.category];
+            const isFav = state.favorites.has(item.id);
+
+            const googleImgUrl = `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(item.name + ' Seoul')}`;
+            const googleMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.name + ' Seoul')}`;
+            const naverMapUrl  = `https://map.naver.com/p/search/${encodeURIComponent(item.naverQuery || item.name)}`;
+
+            const stage = document.getElementById('slideStage');
+            stage.innerHTML = `
+                <article class="glass-card slide-enter rounded-2xl border border-slate-700/80 overflow-hidden shadow-2xl">
+                    <!-- БЛОК ФОТО (16:10) -->
+                    <div id="heroPhotoBox" class="relative w-full aspect-[16/10] bg-slate-900 overflow-hidden">
+                        <!-- Скелетон загрузки -->
+                        <div class="w-full h-full skeleton-shimmer flex items-center justify-center">
+                            <span class="text-xs font-medium text-slate-400 bg-slate-900/60 px-3 py-1.5 rounded-full">Загрузка фото...</span>
+                        </div>
+
+                        <!-- Бейдж вердикта поверх фото -->
+                        <div class="absolute top-3 left-3 z-10">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold tracking-wide border backdrop-blur-md shadow-lg ${v.badgeClass}">
+                                ${v.label}
+                            </span>
+                        </div>
+
+                        <!-- Номер и категория -->
+                        <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-slate-200 border border-white/10 backdrop-blur-md">
+                                #${item.id} • ${cat.emoji} ${cat.label}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- КОНТЕНТ СЛАЙДА -->
+                    <div class="p-4 sm:p-6 space-y-4">
+                        <!-- Заголовок -->
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+                                ${item.name}
+                            </h2>
+                        </div>
+
+                        <!-- Район и Цена -->
+                        <div class="flex flex-wrap gap-2 text-xs sm:text-sm">
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/70 text-slate-200">
+                                <span>📍</span>
+                                <span class="font-medium">${item.district}</span>
+                            </div>
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/70 text-slate-200">
+                                <span>💳</span>
+                                <span class="font-medium">${item.price}</span>
+                            </div>
+                        </div>
+
+                        <!-- Честный разбор -->
+                        <div class="p-3.5 sm:p-4 rounded-xl bg-slate-900/70 border-l-4 ${v.accentBorder} text-sm sm:text-base text-slate-200 leading-relaxed">
+                            ${item.comment}
+                        </div>
+
+                        <!-- Кнопки действий -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                            <button onclick="toggleFavorite(${item.id})"
+                                class="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border transition active:scale-95 ${isFav ? 'bg-rose-500/20 border-rose-500/50 text-rose-200' : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-white'}">
+                                <span>${isFav ? '❤️' : '🤍'}</span>
+                                <span>${isFav ? 'В списке' : 'Хочу сюда'}</span>
+                            </button>
+
+                            <a href="${googleImgUrl}" target="_blank" rel="noopener noreferrer"
+                                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-indigo-600/25 border border-slate-700 hover:border-indigo-500/50 text-xs sm:text-sm font-semibold text-slate-200 transition">
+                                <span>📸</span> <span>Фото</span>
+                            </a>
+
+                            <a href="${googleMapUrl}" target="_blank" rel="noopener noreferrer"
+                                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-emerald-600/25 border border-slate-700 hover:border-emerald-500/50 text-xs sm:text-sm font-semibold text-slate-200 transition">
+                                <span>🗺️</span> <span>Google</span>
+                            </a>
+
+                            <a href="${naverMapUrl}" target="_blank" rel="noopener noreferrer"
+                                class="col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-green-600/25 border border-slate-700 hover:border-green-500/50 text-xs sm:text-sm font-semibold text-slate-200 transition">
+                                <span>📍</span> <span>Naver Map</span>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            `;
+
+            // Асинхронная подгрузка фото для текущего слайда
+            const expectedId = item.id;
+            fetchPlacePhoto(item).then(url => {
+                // Проверяем, что пользователь ещё не перелистнул слайд
+                const currentFiltered = getFilteredPlaces();
+                const activeItem = currentFiltered[state.slideIndex];
+                if (!activeItem || activeItem.id !== expectedId) return;
+
+                const box = document.getElementById('heroPhotoBox');
+                if (!box) return;
+
+                if (url) {
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = item.name;
+                    img.className = 'w-full h-full object-cover opacity-0 transition-opacity duration-300';
+                    img.onload = () => {
+                        img.classList.remove('opacity-0');
+                    };
+                    img.onerror = () => {
+                        renderFallbackHero(box, item, cat, googleImgUrl, v);
+                    };
+
+                    box.innerHTML = `
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#131A2A] via-transparent to-black/30 z-[1] pointer-events-none"></div>
+                        <div class="absolute top-3 left-3 z-10">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold tracking-wide border backdrop-blur-md shadow-lg ${v.badgeClass}">
+                                ${v.label}
+                            </span>
+                        </div>
+                        <div class="absolute top-3 right-3 z-10">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-slate-200 border border-white/10 backdrop-blur-md">
+                                #${item.id} • ${cat.emoji} ${cat.label}
+                            </span>
+                        </div>
+                        <div class="absolute bottom-2.5 right-3 z-10">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-medium bg-black/60 text-slate-300 backdrop-blur-sm">
+                                Фото: Wikimedia
+                            </span>
+                        </div>
+                    `;
+                    box.prepend(img);
+                } else {
+                    renderFallbackHero(box, item, cat, googleImgUrl, v);
+                }
+            });
+        }
+
+        function renderFallbackHero(box, item, cat, googleImgUrl, v) {
+            box.innerHTML = `
+                <div class="w-full h-full bg-gradient-to-br from-slate-800 via-[#131A2A] to-indigo-950/80 flex flex-col items-center justify-center p-4 text-center">
+                    <div class="text-5xl mb-2.5">${cat.emoji}</div>
+                    <p class="text-xs text-slate-400 mb-3 max-w-xs">Для этой точки нет фото в Wikimedia</p>
+                    <a href="${googleImgUrl}" target="_blank" rel="noopener noreferrer"
+                        class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg transition">
+                        📸 Открыть живые фото в Google
+                    </a>
+                </div>
+                <div class="absolute top-3 left-3 z-10">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold tracking-wide border backdrop-blur-md shadow-lg ${v.badgeClass}">
+                        ${v.label}
+                    </span>
+                </div>
+                <div class="absolute top-3 right-3 z-10">
+                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-slate-200 border border-white/10 backdrop-blur-md">
+                        #${item.id} • ${cat.emoji} ${cat.label}
+                    </span>
+                </div>
+            `;
+        }
+
+        function renderList(filtered) {
+            const grid = document.getElementById('listGrid');
+            grid.innerHTML = filtered.map((item, idx) => {
+                const v = VERDICTS[item.verdict];
+                const cat = CATEGORIES[item.category];
+                const isFav = state.favorites.has(item.id);
+                return `
+                    <div onclick="jumpToSlide(${idx})"
+                        class="cursor-pointer glass-card hover:bg-slate-800/90 border border-slate-700/70 hover:border-indigo-500/50 rounded-2xl p-4 flex flex-col justify-between gap-2.5 transition active:scale-[0.98]">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="text-[11px] font-bold text-slate-400">#${item.id} • ${cat.emoji} ${item.district}</span>
+                                <button onclick="event.stopPropagation(); toggleFavorite(${item.id})"
+                                    class="text-base leading-none p-1 rounded-lg hover:bg-slate-700/60 transition" title="В мой выбор">
+                                    ${isFav ? '❤️' : '🤍'}
+                                </button>
+                            </div>
+                            <h3 class="text-sm sm:text-base font-bold text-white leading-snug mb-1.5">${item.name}</h3>
+                            <p class="text-xs text-slate-400 line-clamp-2">${item.comment}</p>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${v.badgeClass}">${v.label}</span>
+                            <span class="text-[11px] text-slate-300 font-medium truncate">${item.price}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function render() {
+            const filtered = getFilteredPlaces();
+
+            // Обновляем счётчики
+            document.getElementById('shareCountBadge').textContent = state.favorites.size;
+            renderVerdictPills();
+
+            const slidesView = document.getElementById('slidesView');
+            const listView   = document.getElementById('listView');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filtered.length === 0) {
+                slidesView.classList.add('hidden');
+                listView.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                document.getElementById('headerCounter').textContent = '0 / 0';
+                document.getElementById('topProgressBar').style.width = '0%';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (state.slideIndex >= filtered.length) state.slideIndex = filtered.length - 1;
+            if (state.slideIndex < 0) state.slideIndex = 0;
+
+            if (state.mode === 'slides') {
+                slidesView.classList.remove('hidden');
+                listView.classList.add('hidden');
+
+                const current = filtered[state.slideIndex];
+                document.getElementById('headerCounter').textContent = `${state.slideIndex + 1} / ${filtered.length}`;
+                document.getElementById('topProgressBar').style.width = `${((state.slideIndex + 1) / filtered.length) * 100}%`;
+
+                document.getElementById('prevBtn').disabled = state.slideIndex === 0;
+                document.getElementById('nextBtn').disabled = state.slideIndex === filtered.length - 1;
+
+                renderSlide(current, state.slideIndex, filtered.length);
+                preloadNextPhotos(filtered, state.slideIndex);
+            } else {
+                slidesView.classList.add('hidden');
+                listView.classList.remove('hidden');
+
+                document.getElementById('headerCounter').textContent = `Список: ${filtered.length}`;
+                document.getElementById('topProgressBar').style.width = '100%';
+                renderList(filtered);
+            }
+        }
+
+        // ==========================================
+        // 6. ДЕЙСТВИЯ ПОЛЬЗОВАТЕЛЯ
+        // ==========================================
+        function setMode(mode) {
+            state.mode = mode;
+            const bSlides = document.getElementById('btnModeSlides');
+            const bList   = document.getElementById('btnModeList');
+            if (mode === 'slides') {
+                bSlides.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm';
+                bList.className   = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white';
+            } else {
+                bList.className   = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm';
+                bSlides.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white';
+            }
+            render();
+        }
+
+        function setVerdict(v) {
+            state.verdict = v;
+            state.slideIndex = 0;
+            render();
+        }
+
+        function setCategory(cat) {
+            state.category = cat;
+            state.slideIndex = 0;
+            render();
+        }
+
+        function setSearch(val) {
+            state.search = val;
+            state.slideIndex = 0;
+            render();
+        }
+
+        function resetFilters() {
+            state.verdict = 'all';
+            state.category = 'all';
+            state.search = '';
+            state.slideIndex = 0;
+            document.getElementById('categorySelect').value = 'all';
+            const inp = document.getElementById('listSearchInput');
+            if (inp) inp.value = '';
+            render();
+        }
+
+        function jumpToSlide(idx) {
+            state.slideIndex = idx;
+            setMode('slides');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function prevSlide() {
+            if (state.slideIndex > 0) {
+                state.slideIndex--;
+                render();
+            }
+        }
+
+        function nextSlide() {
+            const filtered = getFilteredPlaces();
+            if (state.slideIndex < filtered.length - 1) {
+                state.slideIndex++;
+                render();
+            }
+        }
+
+        function toggleFavorite(id) {
+            if (state.favorites.has(id)) {
+                state.favorites.delete(id);
+            } else {
+                state.favorites.add(id);
+            }
+            saveFavorites();
+            render();
+        }
+
+        // Копирование выбранных мест в буфер обмена для Telegram
+        function shareFavorites() {
+            const favPlaces = PLACES.filter(p => state.favorites.has(p.id));
+            if (favPlaces.length === 0) {
+                showToast('Сначала отметь понравившиеся места сердечком ❤️', true);
+                return;
+            }
+
+            const lines = [
+                `🇰🇷 Мой выбор мест в Сеуле (${favPlaces.length}):`,
+                ''
+            ];
+            favPlaces.forEach((p, i) => {
+                lines.push(`${i + 1}. ${p.name} (${p.district}) — ${p.price}`);
+            });
+
+            const textToCopy = lines.join('\n');
+
+            // Используем execCommand('copy') для надёжной работы внутри iframe и браузеров
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`✅ Скопировано ${favPlaces.length} мест! Можно вставить в Telegram`);
+            } catch (e) {
+                showToast('Не удалось скопировать автоматически', true);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        let toastTimer = null;
+        function showToast(msg, isWarn = false) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold shadow-2xl border transition-all duration-300 text-center max-w-[90vw] ${isWarn ? 'bg-amber-600 border-amber-400/40' : 'bg-emerald-600 border-emerald-400/40'} opacity-100 translate-y-0`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
+            }, 2600);
+        }
+
+        // ==========================================
+        // 7. КЛАВИАТУРА И СВАЙПЫ
+        // ==========================================
+        document.addEventListener('keydown', (e) => {
+            if (state.mode !== 'slides') return;
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) return;
+            if (e.key === 'ArrowRight') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+        });
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const slideStage = document.getElementById('slideStage');
+
+        slideStage.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+
+        slideStage.addEventListener('touchend', (e) => {
+            const dx = touchStartX - e.changedTouches[0].screenX;
+            const dy = touchStartY - e.changedTouches[0].screenY;
+            // Срабатываем только на уверенный горизонтальный свайп
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                if (dx > 0) nextSlide();
+                else prevSlide();
+            }
+        }, { passive: true });
+
+        // Запуск при загрузке
+        render();
+    </script>
+</body>
+</html>
